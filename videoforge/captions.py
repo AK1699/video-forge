@@ -79,24 +79,38 @@ def _write_srt(project_dir, scenes):
 
 def _whisper_words(project_dir, voice_package, scene_id, caption, start, end):
     """faster-whisper word timings for one scene's narration, shifted onto the
-    global timeline. Gated: falls back to even split if the model/audio are
-    unavailable so a run never hard-fails on alignment."""
+    global timeline. Any failure (model missing, audio missing, decoder/version
+    mismatch) falls back to the even split, so a run never hard-fails on
+    alignment."""
     try:
         from faster_whisper import WhisperModel
-    except ImportError:
+        voice = next((v for v in voice_package["voices"]
+                      if v["scene_id"] == scene_id), None)
+        if voice is None:
+            return _even_words(caption, start, end)
+        audio = project_dir / voice["file"]
+        if not audio.exists():
+            return _even_words(caption, start, end)
+        model = _whisper_model()
+        segments, _ = model.transcribe(str(audio), word_timestamps=True)
+        words = []
+        for seg in segments:
+            for w in (seg.words or []):
+                words.append({"word": w.word.strip(),
+                              "start": round(start + w.start, 3),
+                              "end": round(start + w.end, 3)})
+        return words or _even_words(caption, start, end)
+    except Exception:
         return _even_words(caption, start, end)
-    voice = next((v for v in voice_package["voices"] if v["scene_id"] == scene_id), None)
-    if voice is None:
-        return _even_words(caption, start, end)
-    audio = project_dir / voice["file"]
-    if not audio.exists():
-        return _even_words(caption, start, end)
-    model = WhisperModel("base", device="cpu", compute_type="int8")
-    segments, _ = model.transcribe(str(audio), word_timestamps=True)
-    words = []
-    for seg in segments:
-        for w in (seg.words or []):
-            words.append({"word": w.word.strip(),
-                          "start": round(start + w.start, 3),
-                          "end": round(start + w.end, 3)})
-    return words or _even_words(caption, start, end)
+
+
+_WHISPER_MODEL = None
+
+
+def _whisper_model():
+    """Load the model once per process (reused across scenes)."""
+    global _WHISPER_MODEL
+    if _WHISPER_MODEL is None:
+        from faster_whisper import WhisperModel
+        _WHISPER_MODEL = WhisperModel("base", device="cpu", compute_type="int8")
+    return _WHISPER_MODEL
