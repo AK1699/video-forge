@@ -1,0 +1,20 @@
+{
+  "name": "creative-minds-remotion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Remotion renderer for video-forge: animated word captions over Wan/Ken-Burns scene clips, with the score bed. Props are supplied by videoforge.render.RemotionRenderer.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts FinalEdit out/final.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.1",
+    "typescript": "^5.5.0"
+  }
+}

@@ -1,0 +1,12 @@
+#!/bin/sh
+# video-forge launcher. Uses the local .venv (Pillow, for PNG caption overlay
+# on ffmpeg builds without libass/libfreetype) when present; otherwise falls
+# back to system python3 — in which case captions degrade gracefully. This is
+# the command the orchestrator invokes (module.json), with provider flags and
+# the project path appended.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -x "$DIR/.venv/bin/python" ]; then
+  exec "$DIR/.venv/bin/python" -m videoforge "$@"
+else
+  exec python3 -m videoforge "$@"
+fi

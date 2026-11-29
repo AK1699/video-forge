@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+remotion/node_modules/
+remotion/out/
+remotion/public/

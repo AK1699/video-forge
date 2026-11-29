@@ -1,0 +1,15 @@
+{
+  "name": "video-forge",
+  "version": "0.1.0",
+  "description": "Post-production: scene stills -> motion clips (ComfyUI + Wan 2.2, mock = ffmpeg Ken Burns) -> Whisper word timings -> final emotional edit (ffmpeg or Remotion) with narration and score. Terminal module; writes video/final.mp4 and the video package.",
+  "stages": [
+    {
+      "id": "compose-video",
+      "type": "exec",
+      "command": "./vf run",
+      "reads": ["reports/image-package.json", "reports/voice-package.json", "reports/music-package.json"],
+      "writes": ["reports/video-package.json"],
+      "schema": "video-package.schema.json"
+    }
+  ]
+}
