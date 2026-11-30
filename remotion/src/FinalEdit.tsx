@@ -2,6 +2,7 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
+  Img,
   OffthreadVideo,
   Sequence,
   interpolate,
@@ -10,6 +11,43 @@ import {
   useVideoConfig,
 } from "remotion";
 import { z } from "zod";
+
+const isImage = (p: string) => /\.(png|jpe?g|webp)$/i.test(p);
+
+// Per-scene Ken Burns + drift, animated natively by Remotion over a still.
+// Direction alternates by index so consecutive scenes don't move identically.
+const AnimatedStill: React.FC<{ src: string; index: number; durationInFrames: number }> = ({
+  src,
+  index,
+  durationInFrames,
+}) => {
+  const frame = useCurrentFrame();
+  const p = durationInFrames > 1 ? frame / (durationInFrames - 1) : 0; // 0..1
+  const zoomIn = index % 2 === 0;
+  const scale = zoomIn
+    ? interpolate(p, [0, 1], [1.04, 1.13])
+    : interpolate(p, [0, 1], [1.13, 1.04]);
+  const dirs = [
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+    [-1, -1],
+  ];
+  const [dx, dy] = dirs[index % dirs.length];
+  const driftX = dx * interpolate(p, [0, 1], [0, 2.4]); // percent of frame
+  const driftY = dy * interpolate(p, [0, 1], [0, 1.8]);
+  return (
+    <Img
+      src={staticFile(src)}
+      style={{
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        transform: `scale(${scale}) translate(${driftX}%, ${driftY}%)`,
+      }}
+    />
+  );
+};
 
 // Contract with videoforge.render.RemotionRenderer: captions is the inlined
 // video/captions.json object; clips/music are file:// URIs.
@@ -87,19 +125,43 @@ const WordCaption: React.FC<{ s: z.infer<typeof scene> }> = ({ s }) => {
   );
 };
 
+// Soft dissolve through the paper background at each scene's edges.
+const SceneFade: React.FC<{ durationInFrames: number; children: React.ReactNode }> = ({
+  durationInFrames,
+  children,
+}) => {
+  const frame = useCurrentFrame();
+  const f = Math.min(10, Math.floor(durationInFrames / 3));
+  const opacity = interpolate(
+    frame,
+    [0, f, durationInFrames - f, durationInFrames],
+    [0, 1, 1, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+  );
+  return <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>;
+};
+
+const PAPER = "#f7f3ea"; // warm paper so dissolves read as page turns, not black dips
+
 export const FinalEdit: React.FC<Props> = ({ clips, music, voice, captions, fps }) => {
   return (
-    <AbsoluteFill style={{ backgroundColor: "black" }}>
+    <AbsoluteFill style={{ backgroundColor: PAPER }}>
       {captions.scenes.map((s, i) => {
         const from = Math.round(s.start * fps);
         const dur = Math.max(1, Math.round((s.end - s.start) * fps));
         return (
           <Sequence key={s.scene_id} from={from} durationInFrames={dur}>
-            {clips[i] ? (
-              <OffthreadVideo src={staticFile(clips[i])} />
-            ) : (
-              <AbsoluteFill style={{ backgroundColor: "black" }} />
-            )}
+            <SceneFade durationInFrames={dur}>
+              {clips[i] ? (
+                isImage(clips[i]) ? (
+                  <AnimatedStill src={clips[i]} index={i} durationInFrames={dur} />
+                ) : (
+                  <OffthreadVideo src={staticFile(clips[i])} />
+                )
+              ) : (
+                <AbsoluteFill style={{ backgroundColor: PAPER }} />
+              )}
+            </SceneFade>
             <WordCaption s={s} />
           </Sequence>
         );

@@ -21,6 +21,7 @@ class CapabilityGap(Exception):
 class ClipProvider(ABC):
     name = "base"
     fps = 30
+    ext = "mp4"  # output container/extension the pipeline names the clip with
 
     @abstractmethod
     def clip(self, image_path, duration, canvas, out_path):
@@ -86,7 +87,25 @@ class WanClipProvider(ClipProvider):
             "/prompt POST + /history poll here. Use --clip mock meanwhile.")
 
 
-_REGISTRY = {"mock": KenBurnsClipProvider, "wan": WanClipProvider}
+class StillClipProvider(ClipProvider):
+    """Passthrough: no ffmpeg motion — hands the untouched still to the
+    renderer so the renderer animates it. Pair with --renderer remotion, which
+    then does the camera move (push-in + drift) and cross-dissolves natively in
+    the composition, giving richer, per-scene-varied motion than a baked zoom.
+    (With --renderer ffmpeg this yields a static shot, so it is remotion's partner.)"""
+
+    name = "still"
+    ext = "png"
+
+    def clip(self, image_path, duration, canvas, out_path):
+        import shutil
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(image_path, out_path)
+        return float(duration)
+
+
+_REGISTRY = {"mock": KenBurnsClipProvider, "wan": WanClipProvider,
+             "still": StillClipProvider}
 
 
 def get_clip_provider(name):

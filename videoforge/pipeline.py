@@ -54,7 +54,7 @@ def run(project_dir, clip_provider="mock", renderer="ffmpeg",
     for scene in img["images"]:
         sid = scene["scene_id"]
         src = project_dir / scene["file"]
-        rel = CLIPS_DIR_REL / f"{sid}.mp4"
+        rel = CLIPS_DIR_REL / f"{sid}.{provider.ext}"
         out = project_dir / rel
         if not src.exists():
             raise FileNotFoundError(f"scene image {scene['file']} missing")
