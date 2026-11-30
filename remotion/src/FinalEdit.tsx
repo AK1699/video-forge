@@ -22,11 +22,13 @@ const scene = z.object({
   end: z.number(),
   words: z.array(word),
 });
+const voiceClip = z.object({ src: z.string(), start: z.number() });
 export const finalEditSchema = z.object({
   fps: z.number().default(30),
   width: z.number().default(1080),
   height: z.number().default(1920),
   music: z.string().default(""),
+  voice: z.array(voiceClip).default([]),
   clips: z.array(z.string()).default([]),
   captions: z.object({
     total_seconds: z.number(),
@@ -39,6 +41,7 @@ export const defaultProps = {
   width: 1080,
   height: 1920,
   music: "",
+  voice: [] as z.infer<typeof voiceClip>[],
   clips: [] as string[],
   captions: { total_seconds: 1, scenes: [] as z.infer<typeof scene>[] },
 };
@@ -84,7 +87,7 @@ const WordCaption: React.FC<{ s: z.infer<typeof scene> }> = ({ s }) => {
   );
 };
 
-export const FinalEdit: React.FC<Props> = ({ clips, music, captions, fps }) => {
+export const FinalEdit: React.FC<Props> = ({ clips, music, voice, captions, fps }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: "black" }}>
       {captions.scenes.map((s, i) => {
@@ -101,6 +104,11 @@ export const FinalEdit: React.FC<Props> = ({ clips, music, captions, fps }) => {
           </Sequence>
         );
       })}
+      {voice.map((v, i) => (
+        <Sequence key={`voice-${i}`} from={Math.round(v.start * fps)}>
+          <Audio src={staticFile(v.src)} />
+        </Sequence>
+      ))}
       {music ? <Audio src={staticFile(music)} volume={0.3} /> : null}
     </AbsoluteFill>
   );

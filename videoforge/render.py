@@ -241,11 +241,23 @@ class RemotionRenderer(Renderer):
             shutil.copy(music_file, pub / Path(music_file).name)
             music_name = f"{project_id}/{Path(music_file).name}"
 
+        # Per-scene narration, aligned to each scene's start so the voice-over
+        # tracks the timeline (not bunched at t=0). voice_files is in scene order,
+        # matching captions["scenes"]; fall back to t=0 if a start is missing.
+        scenes = captions.get("scenes", [])
+        voice_items = []
+        for i, v in enumerate(voice_files):
+            shutil.copy(v, pub / Path(v).name)
+            start = scenes[i]["start"] if i < len(scenes) else 0.0
+            voice_items.append({"src": f"{project_id}/{Path(v).name}",
+                                "start": start})
+
         props = {
             "fps": 30, "width": W, "height": H,
             "captions": captions,  # inlined; the composition needs no file read
             "clips": clip_names,
             "music": music_name,
+            "voice": voice_items,
         }
         props_path = out_path.parent / "_remotion_props.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
