@@ -86,36 +86,58 @@ export const defaultProps = {
 
 type Props = z.infer<typeof finalEditSchema>;
 
+// Caption styling follows the visual bible: "loose handwritten words in
+// tea-brown ink, drawn directly into the frame ... never boxed, never typeset."
+// So: ink colour (not white), a handwritten face, and a soft cream paper-halo
+// for legibility over busier passages — a glow, never a box.
+const INK = "#5B463A"; // tea-brown ink — the bible's caption colour
+const PAPER_HALO =
+  "0 0 6px #f7f3ea, 0 0 14px #f7f3ea, 0 0 26px rgba(247,243,234,0.95), 0 1px 2px rgba(247,243,234,0.9)";
+
 const WordCaption: React.FC<{ s: z.infer<typeof scene> }> = ({ s }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = s.start + frame / fps; // absolute seconds within the timeline
+  if (!s.words.length) return null; // silent/caption-less beats stay bare paper
   return (
     <AbsoluteFill
       style={{
         justifyContent: "flex-end",
         alignItems: "center",
-        padding: "0 8% 12%",
+        // Stay inside the 9:16 safe area: inset the sides, and lift off the
+        // bottom ~13% that platform UI (Reels/TikTok/Shorts) and players cover.
+        padding: "0 10% 13%",
       }}
     >
+      {/* Flex-wrap box: every word is its own flex item, so lines wrap at word
+          boundaries regardless of whitespace between spans — never one long
+          overflowing line, and never a mid-word split. */}
       <div
         style={{
-          fontFamily: "Helvetica, Arial, sans-serif",
-          fontSize: 54,
-          lineHeight: 1.25,
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          alignItems: "baseline",
+          rowGap: 2,
+          columnGap: 16,
+          maxWidth: "80%",
+          fontFamily:
+            '"Bradley Hand", "Noteworthy", "Marker Felt", "Segoe Print", cursive',
+          fontSize: 56,
+          lineHeight: 1.3,
           textAlign: "center",
-          color: "white",
-          textShadow: "0 2px 12px rgba(0,0,0,0.85)",
+          color: INK,
+          textShadow: PAPER_HALO,
         }}
       >
         {s.words.map((w, i) => {
           const on = t >= w.start;
-          const op = interpolate(t, [w.start - 0.12, w.start], [0.25, 1], {
+          const op = interpolate(t, [w.start - 0.12, w.start], [0.3, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
           });
           return (
-            <span key={i} style={{ opacity: on ? op : 0.25, marginRight: 14 }}>
+            <span key={i} style={{ opacity: on ? op : 0.3 }}>
               {w.word}
             </span>
           );
